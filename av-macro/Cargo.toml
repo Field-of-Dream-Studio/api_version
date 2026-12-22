@@ -1,0 +1,24 @@
+[package]
+name = "av-macro"
+version = "0.2.1"
+edition = "2024"
+rust-version = "1.88"
+authors = ["Redstone <redstone@fds.moe>"]
+license = "MIT"
+repository = "https://github.com/Field-of-Dream-Studio/api_version"
+homepage = "https://fds.rs/"
+description = "Procedural macros for av. Use them through the av crate."
+categories = ["development-tools::procedural-macro-helpers"]
+keywords = ["av", "macros", "proc-macro"]
+
+[lib]
+proc-macro = true
+
+[features]
+deprecated_for_unstable = []
+
+[dependencies]
+
+[dev-dependencies]
+# Documentation tests name the macros by their public path, `av::`.
+av = { path = "../av", version = "=0.2.1" }

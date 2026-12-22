@@ -29,10 +29,10 @@ jobs:
         run: rustup toolchain install 1.88.0 --profile minimal
 
       - name: Run library tests
-        run: rustup run 1.88.0 cargo test --lib --all-features
+        run: rustup run 1.88.0 cargo test --workspace --lib --all-features
 
       - name: Run documentation tests
-        run: rustup run 1.88.0 cargo test --doc --all-features
+        run: rustup run 1.88.0 cargo test --workspace --doc --all-features
 
       - name: Compile examples
-        run: rustup run 1.88.0 cargo check --examples --all-features
+        run: rustup run 1.88.0 cargo check --workspace --examples --all-features
