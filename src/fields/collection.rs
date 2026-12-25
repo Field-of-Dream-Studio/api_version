@@ -1,4 +1,6 @@
-/// Invariant: all keys have unique textual names.
+use crate::helper::unraw;
+
+/// Invariant: all keys have unique names, where `r#name` and `name` are the same name.
 ///
 /// Construction and every operation that can add a key preserve this
 /// invariant.
@@ -152,7 +154,10 @@ impl<K: ToString, V> FieldCollection<K, V> {
     {
         self.pairs.iter().find_map(|(key, _)| {
             let name = key.to_string();
-            (!allowed.iter().any(|allowed| allowed.as_ref() == name)).then_some(key)
+            (!allowed
+                .iter()
+                .any(|allowed| unraw(allowed.as_ref()) == unraw(&name)))
+            .then_some(key)
         })
     }
 
@@ -164,9 +169,9 @@ impl<K: ToString, V> FieldCollection<K, V> {
     where
         N: AsRef<str>,
     {
-        let name = name.as_ref();
+        let name = unraw(name.as_ref());
         self.pairs
             .iter()
-            .position(|(key, _)| key.to_string() == name)
+            .position(|(key, _)| unraw(&key.to_string()) == name)
     }
 }
