@@ -33,14 +33,16 @@ pub fn expect_array_consume<T: AsRef<str>>(
             let mut is_prev_minus: bool = false;
             loop {
                 match inside_tokens.next() {
-                    Some(TokenTree::Punct(punct)) if punct.as_char() == '-' && punct.spacing() == Spacing::Joint => {
+                    Some(TokenTree::Punct(punct))
+                        if punct.as_char() == '-' && punct.spacing() == Spacing::Joint =>
+                    {
                         is_prev_minus = true;
                         current.extend(core::iter::once(TokenTree::Punct(punct)));
                     }
                     Some(TokenTree::Punct(punct)) if punct.as_char() == '<' => {
                         is_prev_minus = false;
                         match inside_tokens.peek() {
-                            Some(TokenTree::Punct(p)) if p.as_char() == '=' => {},
+                            Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
                             _ => angle_depth += 1,
                         }
                         current.extend(core::iter::once(TokenTree::Punct(punct)))
@@ -48,10 +50,9 @@ pub fn expect_array_consume<T: AsRef<str>>(
                     Some(TokenTree::Punct(punct)) if punct.as_char() == '>' => {
                         if is_prev_minus {
                             is_prev_minus = false;
-                        }
-                        else {
+                        } else {
                             match inside_tokens.peek() {
-                                Some(TokenTree::Punct(p)) if p.as_char() == '=' => {},
+                                Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
                                 _ => angle_depth -= 1,
                             }
                         }
@@ -83,7 +84,6 @@ pub fn expect_array_consume<T: AsRef<str>>(
         None => Err(generate_compile_error(Span::call_site(), error.as_ref())),
     }
 }
-
 
 pub fn expect_stream_before_comma_consume<T: AsRef<str>>(
     tokens: &mut Peekable<impl Iterator<Item = TokenTree>>,
