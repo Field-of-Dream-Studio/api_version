@@ -49,10 +49,14 @@ impl VerLog {
         let pairs = parse_string_literal_fields(cursor)?;
 
         if let Some(token) = cursor.next() {
-            return Err(generate_compile_error(
-                token.span(),
-                "unexpected token after version fields",
-            ));
+            let message = match &token {
+                TokenTree::Punct(punct) if punct.as_char() == ';' => {
+                    "the `;`-separated multi-entry form was removed in av 0.2: use one `#[ver]` for \
+                     the current version and a `#[verlog]` for each older entry"
+                }
+                _ => "unexpected token after version fields",
+            };
+            return Err(generate_compile_error(token.span(), message));
         }
 
         let mut fields: AttrLiteralFields = pairs.try_into()?;
