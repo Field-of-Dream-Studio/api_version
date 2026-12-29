@@ -1,10 +1,10 @@
 use core::iter::Peekable;
 
-use proc_macro::{Literal, TokenStream, TokenTree};
+use proc_macro::{TokenStream, TokenTree};
 
 use crate::doc_section::{DocSection, HeadingLevel, ListStyle};
 use crate::fields::AttrLiteralFields;
-use crate::helper::{expect_end, parse_string_literal_fields};
+use crate::helper::{expect_end, parse_string_literal_fields, string_value};
 
 // TODO: merge sibling `#[author]` attributes into a single `# Authors` section.
 //
@@ -43,16 +43,16 @@ pub fn generate_author_docs(
     let role = fields.take_optional("role");
     fields.reject_rest()?;
 
-    let mut entry = strip_quotes(&name);
+    let mut entry = string_value(&name);
     if let Some(email) = email {
-        entry.push_str(&format!(" <{}>", strip_quotes(&email)));
+        entry.push_str(&format!(" <{}>", string_value(&email)));
     }
     let mut extras = Vec::new();
     if let Some(github) = github {
-        extras.push(format!("github: {}", strip_quotes(&github)));
+        extras.push(format!("github: {}", string_value(&github)));
     }
     if let Some(role) = role {
-        extras.push(format!("role: {}", strip_quotes(&role)));
+        extras.push(format!("role: {}", string_value(&role)));
     }
     if !extras.is_empty() {
         entry.push_str(&format!(" ({})", extras.join(", ")));
@@ -68,8 +68,4 @@ pub fn generate_author_docs(
         items: vec![entry],
     }
     .render())
-}
-
-fn strip_quotes(literal: &Literal) -> String {
-    literal.to_string().trim_matches('"').to_string()
 }

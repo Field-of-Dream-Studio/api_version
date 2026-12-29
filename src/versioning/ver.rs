@@ -2,7 +2,7 @@ use core::iter::Peekable;
 
 use proc_macro::{TokenStream, TokenTree};
 
-use crate::helper::generate_doc_attribute;
+use crate::helper::{generate_doc_attribute, string_value};
 
 use super::deprecation::generate_deprecated_attr;
 use super::log::{VerLog, VerType};
@@ -24,8 +24,7 @@ pub fn generate_ver_docs(
 }
 
 fn render_current(verlog: &VerLog) -> TokenStream {
-    let version = verlog.version.to_string();
-    let version = version.trim_matches('"');
+    let version = string_value(&verlog.version);
 
     let heading = match verlog.ver_type {
         VerType::Unstable => format!("## Unstable Version: {version}"),

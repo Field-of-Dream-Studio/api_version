@@ -1,6 +1,7 @@
 use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 
 use super::log::{VerLog, VerType};
+use crate::helper::string_value;
 
 /// Generate a `#[deprecated]` attribute based on the version log and feature flags.
 ///
@@ -75,9 +76,7 @@ fn build_deprecated_args(
         ]);
 
         if let Some(prefix_str) = prefix {
-            let note_content = note_lit.to_string();
-            let trimmed = note_content.trim_matches('"');
-            let prefixed_note = format!("{prefix_str}{trimmed}");
+            let prefixed_note = format!("{prefix_str}{}", string_value(note_lit));
             args.extend(vec![TokenTree::Literal(Literal::string(&prefixed_note))]);
         } else {
             args.extend(vec![TokenTree::Literal(note_lit.clone())]);
