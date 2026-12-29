@@ -140,21 +140,79 @@ pub(crate) fn expect_string_literal_consume(
     }
 }
 
-/// Rejects literal tokens that are not ordinary or raw Rust strings.
-///
-/// TODO: Add a shared decoder that returns the actual string value and replace
-/// the renderers' `Literal::to_string().trim_matches('"')` calls. The current
-/// conversion does not correctly render raw strings or escaped content.
+/// Rejects literal tokens that are not ordinary or raw Rust strings without a suffix.
 pub(crate) fn ensure_string_literal(literal: &Literal) -> Result<(), TokenStream> {
-    let source = literal.to_string();
-    if source.starts_with('"') || source.starts_with("r\"") || source.starts_with("r#") {
-        Ok(())
-    } else {
-        Err(generate_compile_error(
+    match decode_string(&literal.to_string()) {
+        Some(_) => Ok(()),
+        None => Err(generate_compile_error(
             literal.span(),
             "expected a string literal",
-        ))
+        )),
     }
+}
+
+/// The value of a string literal accepted by `ensure_string_literal`, with escapes resolved.
+///
+/// Any other literal yields its source text, so a caller that skipped validation still renders
+/// something visible.
+pub(crate) fn string_value(literal: &Literal) -> String {
+    let source = literal.to_string();
+    decode_string(&source).unwrap_or(source)
+}
+
+/// Decode the source text of an ordinary or raw string literal. Byte strings, C strings,
+/// suffixed literals and malformed escapes yield `None`.
+fn decode_string(source: &str) -> Option<String> {
+    if let Some(raw) = source.strip_prefix('r') {
+        let hashes = raw.len() - raw.trim_start_matches('#').len();
+        let fence = "#".repeat(hashes);
+        let body = raw[hashes..].strip_prefix('"')?;
+        return Some(body.strip_suffix(&format!("\"{fence}"))?.to_string());
+    }
+    let body = source.strip_prefix('"')?.strip_suffix('"')?;
+    let mut value = String::with_capacity(body.len());
+    let mut chars = body.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            return None;
+        }
+        if c != '\\' {
+            value.push(c);
+            continue;
+        }
+        match chars.next()? {
+            'n' => value.push('\n'),
+            'r' => value.push('\r'),
+            't' => value.push('\t'),
+            '0' => value.push('\0'),
+            '\\' => value.push('\\'),
+            '\'' => value.push('\''),
+            '"' => value.push('"'),
+            'x' => {
+                let digits: String = [chars.next()?, chars.next()?].iter().collect();
+                let byte = u8::from_str_radix(&digits, 16).ok().filter(u8::is_ascii)?;
+                value.push(char::from(byte));
+            }
+            'u' => {
+                if chars.next()? != '{' {
+                    return None;
+                }
+                let mut digits = String::new();
+                loop {
+                    match chars.next()? {
+                        '}' => break,
+                        '_' => {}
+                        digit => digits.push(digit),
+                    }
+                }
+                value.push(char::from_u32(u32::from_str_radix(&digits, 16).ok()?)?);
+            }
+            // A line continuation skips the newline and the leading whitespace of the next line.
+            '\n' | '\r' => while chars.next_if(|c| c.is_whitespace()).is_some() {},
+            _ => return None,
+        }
+    }
+    Some(value)
 }
 
 /// Parse a comma-separated list of bare string literals: `"a", "b", "c"`.
@@ -175,3 +233,6 @@ pub fn parse_string_literal_list(
     }
     Ok(items)
 }
+
+#[cfg(test)]
+mod test;
