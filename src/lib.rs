@@ -22,15 +22,15 @@ use proc_macro::TokenStream;
 
 use crate::helper::insert_docs_before_body;
 
-pub(crate) mod helper;
 pub(crate) mod fields;
+pub(crate) mod helper;
 pub(crate) mod versioning;
 
-pub(crate) mod doc_section;
-pub(crate) mod safety;
-pub(crate) mod panics;
 pub(crate) mod author;
 pub(crate) mod cite;
+pub(crate) mod doc_section;
+pub(crate) mod panics;
+pub(crate) mod safety;
 
 /// Record the current version of an API item.
 ///
