@@ -2,7 +2,7 @@ use core::iter::Peekable;
 
 use proc_macro::{TokenStream, TokenTree};
 
-use crate::helper::generate_doc_attribute;
+use crate::helper::{generate_doc_attribute, string_value};
 
 use super::log::VerLog;
 
@@ -18,8 +18,7 @@ pub fn generate_verlog_docs(
 }
 
 fn render_historical(verlog: &VerLog) -> TokenStream {
-    let version = verlog.version.to_string();
-    let version = version.trim_matches('"');
+    let version = string_value(&verlog.version);
     let ver_type_label = verlog.ver_type.label();
 
     let mut doc = format!("Version: {version}, **{ver_type_label}**\n\n");

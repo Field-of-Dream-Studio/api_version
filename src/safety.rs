@@ -3,9 +3,7 @@ use core::iter::Peekable;
 use proc_macro::{Span, TokenStream, TokenTree};
 
 use crate::doc_section::{DocSection, HeadingLevel, ListStyle};
-use crate::helper::{
-    expect_end, generate_compile_error, parse_string_literal_list,
-};
+use crate::helper::{expect_end, generate_compile_error, parse_string_literal_list, string_value};
 
 pub fn generate_safety_docs(
     cursor: &mut Peekable<impl Iterator<Item = TokenTree>>,
@@ -20,10 +18,7 @@ pub fn generate_safety_docs(
         ));
     }
 
-    let items = literals
-        .into_iter()
-        .map(|lit| lit.to_string().trim_matches('"').to_string())
-        .collect();
+    let items = literals.into_iter().map(|lit| string_value(&lit)).collect();
 
     Ok(DocSection {
         title: "Safety",

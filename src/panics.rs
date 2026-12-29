@@ -5,6 +5,7 @@ use proc_macro::{Span, TokenStream, TokenTree};
 use crate::doc_section::{DocSection, HeadingLevel, ListStyle};
 use crate::helper::{
     expect_end, generate_compile_error, generate_doc_attribute, parse_string_literal_list,
+    string_value,
 };
 
 pub fn generate_panics_docs(
@@ -26,10 +27,7 @@ pub fn generate_panics_docs(
         ));
     }
 
-    let items = literals
-        .into_iter()
-        .map(|lit| lit.to_string().trim_matches('"').to_string())
-        .collect();
+    let items = literals.into_iter().map(|lit| string_value(&lit)).collect();
 
     Ok(DocSection {
         title: "Panics",
