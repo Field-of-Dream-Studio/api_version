@@ -292,3 +292,19 @@ fn assert_specializations_compile(
     let _: AttrFields<proc_macro::Literal> = literal_fields;
     let _: AttrFields<TokenStream> = token_fields;
 }
+
+#[test]
+fn a_raw_identifier_names_the_same_field() {
+    let duplicate = match FieldCollection::try_from_pairs(vec![
+        (TestKey::new("name", "plain"), 1),
+        (TestKey::new("r#name", "raw"), 2),
+    ]) {
+        Ok(_) => panic!("r#name should duplicate name"),
+        Err(key) => key,
+    };
+    assert_eq!(duplicate.origin, "raw");
+
+    let fields = fields(vec![(TestKey::new("r#name", "raw"), 1)]);
+    assert_eq!(fields.get("name"), Some(&1));
+    assert!(fields.first_not_in(&["name"]).is_none());
+}

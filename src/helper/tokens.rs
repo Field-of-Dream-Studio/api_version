@@ -4,12 +4,18 @@ use proc_macro::{Ident, Literal, Punct, Span, TokenStream, TokenTree};
 
 use super::generate_compile_error;
 
+/// The name of an identifier without its raw prefix, so `r#name` and `name` compare equal as
+/// they do in Rust.
+pub(crate) fn unraw(name: &str) -> &str {
+    name.strip_prefix("r#").unwrap_or(name)
+}
+
 pub fn match_ident_consume<T: AsRef<str>>(
     stream: &mut Peekable<impl Iterator<Item = TokenTree>>,
     token: T,
 ) -> bool {
     match stream.peek() {
-        Some(TokenTree::Ident(ident)) if ident.to_string() == token.as_ref() => {
+        Some(TokenTree::Ident(ident)) if unraw(&ident.to_string()) == unraw(token.as_ref()) => {
             stream.next();
             true
         }
@@ -23,7 +29,7 @@ pub fn expect_ident_consume<T: AsRef<str>>(
     error: T,
 ) -> Result<Ident, TokenStream> {
     match stream.peek() {
-        Some(TokenTree::Ident(ident)) if ident.to_string() == token.as_ref() => {
+        Some(TokenTree::Ident(ident)) if unraw(&ident.to_string()) == unraw(token.as_ref()) => {
             let ident = ident.clone();
             stream.next();
             Ok(ident.clone())
