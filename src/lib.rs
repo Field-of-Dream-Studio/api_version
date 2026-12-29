@@ -1,6 +1,6 @@
 //! # av — attribute macros for API documentation
 //!
-//! A suite of five attribute macros that document API contracts the type system
+//! A suite of six attribute macros that document API contracts the type system
 //! cannot express. Each macro renders a structured rustdoc section on the item it
 //! decorates.
 //!
@@ -11,6 +11,7 @@
 //! | [`macro@safety`]  | Safety                       | What the caller must uphold for `unsafe fn` |
 //! | [`macro@panics`]  | Panics                       | When and why the function panics |
 //! | [`macro@author`]  | Authors                      | Who owns this API |
+//! | [`macro@cite`]    | Reference                    | A written work that discusses this API |
 //!
 //! ## Cargo features
 //!
