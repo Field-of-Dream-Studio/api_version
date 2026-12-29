@@ -82,14 +82,13 @@ fn build_deprecated_args(
         } else {
             args.extend(vec![TokenTree::Literal(note_lit.clone())]);
         }
-    } else if prefix.is_some() {
+    } else if let Some(prefix_str) = prefix {
+        let note = format!("{prefix_str}This API may change without notice.");
         args.extend(vec![
             TokenTree::Punct(Punct::new(',', Spacing::Alone)),
             TokenTree::Ident(Ident::new("note", Span::call_site())),
             TokenTree::Punct(Punct::new('=', Spacing::Alone)),
-            TokenTree::Literal(Literal::string(
-                prefix.unwrap_or("This API may change without notice."),
-            )),
+            TokenTree::Literal(Literal::string(&note)),
         ]);
     }
 
