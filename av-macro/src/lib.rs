@@ -13,6 +13,7 @@ pub(crate) mod safety;
 pub(crate) mod panics;
 pub(crate) mod author;
 pub(crate) mod cite;
+pub(crate) mod scope;
 
 /// Record the current version of an API item.
 ///
@@ -172,4 +173,91 @@ pub fn cite(attr: TokenStream, item: TokenStream) -> TokenStream {
         Ok(docs) => insert_docs_before_body(item, docs),
         Err(err) => err,
     }
+}
+
+/// Declare a verification scope inside a Rust module. Expands to a public
+/// Markdown `&str` constant named `MARKDOWN`. Use one invocation per module.
+/// The nine required sections (`scope`, `goals`, `surfaces`, `assumptions`,
+/// `proof`, `audit`, `findings`, `evidence`, `verdict`) accept named string
+/// literals, in any order. Goal names are unique and there is at least one.
+/// Each goal needs a matching proof entry, which may describe an open
+/// obligation.
+///
+/// ```
+/// mod lookup_review {
+///     av::scope! {
+///         scope = [target = "Attribute lookup"],
+///         goals = [bounds = "Every returned index is within the attribute list."],
+///         surfaces = [input = "Ordered outer attributes from rustc"],
+///         assumptions = [iteration = "The collection stays fixed during lookup."],
+///         proof = [bounds = "Induction on the visited prefix, assuming iteration."],
+///         audit = [errors = "Inspect removal after duplicate detection."],
+///         findings = [],
+///         evidence = [model = "attribute_lookup.smt2"],
+///         verdict = [status = "Requires additional evidence for generated code."],
+///     }
+/// }
+/// assert!(lookup_review::MARKDOWN.contains("Every returned index"));
+/// assert!(lookup_review::MARKDOWN.starts_with("## 1. Scope\n\n- **target** Attribute lookup\n"));
+/// ```
+///
+/// A proof entry must refer to a declared goal.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "Lookup is in bounds."], surfaces = [],
+///     assumptions = [], proof = [bound = "Open."], audit = [],
+///     findings = [], evidence = [], verdict = [],
+/// }
+/// ```
+///
+/// Every goal needs a proof entry.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "Lookup is in bounds."], surfaces = [],
+///     assumptions = [], proof = [], audit = [],
+///     findings = [], evidence = [], verdict = [],
+/// }
+/// ```
+///
+/// At least one goal is required.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [], surfaces = [], assumptions = [], proof = [],
+///     audit = [], findings = [], evidence = [], verdict = [],
+/// }
+/// ```
+///
+/// Every section is required, and unknown sections are rejected.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
+///     assumptions = [], proof = [bounds = "Open."], audit = [],
+///     findings = [], evidence = [],
+/// }
+/// ```
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
+///     assumptions = [], proof = [bounds = "Open."], audit = [],
+///     findings = [], evidence = [], verdict = [], notes = [],
+/// }
+/// ```
+///
+/// Goal names are unique.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "In bounds.", bounds = "Again."], surfaces = [],
+///     assumptions = [], proof = [bounds = "Open."], audit = [],
+///     findings = [], evidence = [], verdict = [],
+/// }
+/// ```
+#[proc_macro]
+pub fn scope(input: TokenStream) -> TokenStream {
+    scope::expand(input).unwrap_or_else(|diagnostic| diagnostic)
 }

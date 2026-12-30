@@ -18,4 +18,4 @@
 //!   `#[ver(unstable, ...)]` also emits a `#[deprecated]` attribute with an
 //!   `[UNSTABLE]` note prefix, so callers of unstable APIs get a compiler warning.
 
-pub use av_macro::{author, cite, panics, safety, ver, verlog};
+pub use av_macro::{author, cite, panics, safety, scope, ver, verlog};
