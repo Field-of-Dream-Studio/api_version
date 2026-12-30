@@ -1,6 +1,6 @@
 # av — attribute macros for API documentation
 
-A suite of five Rust proc-macro attributes that document API contracts the
+A suite of six Rust proc-macro attributes that document API contracts the
 type system cannot express. Each macro renders a structured rustdoc section
 on the item it decorates.
 
@@ -11,6 +11,7 @@ on the item it decorates.
 | `#[safety]`   | Safety                        | What the caller must uphold for `unsafe fn` |
 | `#[panics]`   | Panics                        | When and why the function panics            |
 | `#[author]`   | Authors                       | Who owns this API                           |
+| `#[cite]`     | Reference                     | A written work that discusses this API      |
 
 ## Install
 
