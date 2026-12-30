@@ -2,7 +2,7 @@ use core::iter::Peekable;
 
 use proc_macro::{Delimiter, Group, Punct, Spacing, Span, TokenStream, TokenTree};
 
-use super::generate_compile_error;
+use super::{generate_compile_error, unraw};
 
 /// Parse consecutive outer attributes from the cursor.
 ///
@@ -63,7 +63,7 @@ where
     let Some(TokenTree::Ident(stored)) = tokens.next() else {
         return None;
     };
-    if stored.to_string() != name.as_ref() {
+    if unraw(&stored.to_string()) != unraw(name.as_ref()) {
         return None;
     }
 
