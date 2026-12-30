@@ -176,7 +176,7 @@ Two breaking changes:
 #[ver(stable, since = "1.1.0", note = "Stabilised")]
 #[verlog(unstable, since = "0.1.0", note = "Prototype")]
 #[author(name = "Akari")]
-``` 
+```
 
 ## License
 
