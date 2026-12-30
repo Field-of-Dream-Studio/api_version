@@ -29,36 +29,46 @@ pub fn expect_array_consume<T: AsRef<str>>(
             let mut array = Vec::new();
             let mut current = TokenStream::new();
             let mut inside_tokens = group.stream().into_iter().peekable();
+            // A heuristic: `<` and `>` count as angle brackets unless they are part of `<=`, `>=`,
+            // `<<`, `->` or `=>`. A comparison like `a > b` can still be misread, so the depth
+            // never goes below zero.
             let mut angle_depth: usize = 0;
-            let mut is_prev_minus: bool = false;
+            let mut is_prev_arrow_head: bool = false;
             loop {
                 match inside_tokens.next() {
-                    Some(TokenTree::Punct(punct)) if punct.as_char() == '-' && punct.spacing() == Spacing::Joint => {
-                        is_prev_minus = true;
+                    Some(TokenTree::Punct(punct))
+                        if matches!(punct.as_char(), '-' | '=')
+                            && punct.spacing() == Spacing::Joint =>
+                    {
+                        is_prev_arrow_head = true;
                         current.extend(core::iter::once(TokenTree::Punct(punct)));
                     }
                     Some(TokenTree::Punct(punct)) if punct.as_char() == '<' => {
-                        is_prev_minus = false;
+                        is_prev_arrow_head = false;
+                        let joint = punct.spacing() == Spacing::Joint;
+                        current.extend(core::iter::once(TokenTree::Punct(punct)));
                         match inside_tokens.peek() {
-                            Some(TokenTree::Punct(p)) if p.as_char() == '=' => {},
+                            Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
+                            Some(TokenTree::Punct(p)) if joint && p.as_char() == '<' => {
+                                // A shift `<<`: keep the second `<` from opening a bracket.
+                                current.extend(inside_tokens.next());
+                            }
                             _ => angle_depth += 1,
                         }
-                        current.extend(core::iter::once(TokenTree::Punct(punct)))
                     }
                     Some(TokenTree::Punct(punct)) if punct.as_char() == '>' => {
-                        if is_prev_minus {
-                            is_prev_minus = false;
-                        }
-                        else {
+                        if is_prev_arrow_head {
+                            is_prev_arrow_head = false;
+                        } else {
                             match inside_tokens.peek() {
-                                Some(TokenTree::Punct(p)) if p.as_char() == '=' => {},
-                                _ => angle_depth -= 1,
+                                Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
+                                _ => angle_depth = angle_depth.saturating_sub(1),
                             }
                         }
                         current.extend(core::iter::once(TokenTree::Punct(punct)))
                     }
                     Some(TokenTree::Punct(punct)) if punct.as_char() == ',' && angle_depth == 0 => {
-                        is_prev_minus = false;
+                        is_prev_arrow_head = false;
                         if current.is_empty() {
                             return Err(generate_compile_error(punct.span(), error.as_ref()));
                         }
@@ -66,7 +76,7 @@ pub fn expect_array_consume<T: AsRef<str>>(
                         current = TokenStream::new();
                     }
                     Some(token) => {
-                        is_prev_minus = false;
+                        is_prev_arrow_head = false;
                         current.extend(core::iter::once(token))
                     }
                     None => {
@@ -83,7 +93,6 @@ pub fn expect_array_consume<T: AsRef<str>>(
         None => Err(generate_compile_error(Span::call_site(), error.as_ref())),
     }
 }
-
 
 pub fn expect_stream_before_comma_consume<T: AsRef<str>>(
     tokens: &mut Peekable<impl Iterator<Item = TokenTree>>,
