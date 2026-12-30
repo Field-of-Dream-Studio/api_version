@@ -10,7 +10,7 @@ homepage = "https://fds.rs/"
 description = "A Rust procedural macro for tracking API version history and deprecation warnings. "
 categories = ["development-tools", "rust-patterns"]
 keywords = ["api", "versioning", "deprecation", "documentation", "macro"]
-readme = "../readme.md"
+readme = "readme.md"
 
 [features]
 deprecated_for_unstable = ["av-macro/deprecated_for_unstable"]
