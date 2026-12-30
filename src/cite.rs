@@ -4,7 +4,9 @@ use proc_macro::{Literal, TokenStream, TokenTree};
 
 use crate::doc_section::{DocSection, HeadingLevel, ListStyle};
 use crate::fields::AttrLiteralFields;
-use crate::helper::{expect_end, generate_compile_error, parse_string_literal_fields};
+use crate::helper::{
+    expect_end, generate_compile_error, parse_string_literal_fields, string_value,
+};
 
 // TODO: merge sibling `#[cite]` attributes into a single `# Reference`
 // section. Same sibling-blindness problem as `#[author]` — each invocation
@@ -36,37 +38,37 @@ pub fn generate_cite_docs(
         validate_doi(doi)?;
     }
 
-    let mut entry = format!("**{}**", strip_quotes(&work));
+    let mut entry = format!("**{}**", string_value(&work));
     if let Some(volume) = volume {
-        entry.push_str(&format!(", Vol. {}", strip_quotes(&volume)));
+        entry.push_str(&format!(", Vol. {}", string_value(&volume)));
     }
     if let Some(edition) = edition {
-        entry.push_str(&format!(", {}", strip_quotes(&edition)));
+        entry.push_str(&format!(", {}", string_value(&edition)));
     }
     if let Some(chapter) = chapter {
-        entry.push_str(&format!(", Chapter {}", strip_quotes(&chapter)));
+        entry.push_str(&format!(", Chapter {}", string_value(&chapter)));
     }
     if let Some(section) = section {
-        entry.push_str(&format!(", {}", strip_quotes(&section)));
+        entry.push_str(&format!(", {}", string_value(&section)));
     }
     if let Some(listing) = listing {
-        entry.push_str(&format!(", Listing {}", strip_quotes(&listing)));
+        entry.push_str(&format!(", Listing {}", string_value(&listing)));
     }
     if let Some(figure) = figure {
-        entry.push_str(&format!(", Figure {}", strip_quotes(&figure)));
+        entry.push_str(&format!(", Figure {}", string_value(&figure)));
     }
     if let Some(page) = page {
-        entry.push_str(&format!(" (page {})", strip_quotes(&page)));
+        entry.push_str(&format!(" (page {})", string_value(&page)));
     }
     if let Some(caption) = caption {
-        entry.push_str(&format!(". \"{}\"", strip_quotes(&caption)));
+        entry.push_str(&format!(". \"{}\"", string_value(&caption)));
     }
     if let Some(doi) = doi {
-        let doi = strip_quotes(&doi);
+        let doi = string_value(&doi);
         entry.push_str(&format!(". [doi:{doi}](https://doi.org/{doi})"));
     }
     if let Some(url) = url {
-        entry.push_str(&format!(". <{}>", strip_quotes(&url)));
+        entry.push_str(&format!(". <{}>", string_value(&url)));
     }
 
     // Multiple `#[cite]` on one item each emit a `# Reference` heading;
@@ -81,10 +83,6 @@ pub fn generate_cite_docs(
     .render())
 }
 
-fn strip_quotes(literal: &Literal) -> String {
-    literal.to_string().trim_matches('"').to_string()
-}
-
 /// Reject `doi` values that don't fit the standard DOI shape.
 ///
 /// A DOI begins with the registrant prefix `10.` followed by a numeric
@@ -93,7 +91,7 @@ fn strip_quotes(literal: &Literal) -> String {
 /// Stronger checks (numeric registrant, suffix character set) are deliberately
 /// left out — user-facing metadata errors should be about typos, not conformance.
 fn validate_doi(literal: &Literal) -> Result<(), TokenStream> {
-    let value = strip_quotes(literal);
+    let value = string_value(literal);
     if !value.starts_with("10.") || !value.contains('/') {
         return Err(generate_compile_error(
             literal.span(),

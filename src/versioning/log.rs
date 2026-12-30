@@ -5,6 +5,7 @@ use proc_macro::{Ident, Literal, TokenStream, TokenTree};
 use crate::fields::AttrLiteralFields;
 use crate::helper::{
     expect_any_ident, expect_punct_consume, generate_compile_error, parse_string_literal_fields,
+    string_value,
 };
 
 pub struct VerLog {
@@ -80,8 +81,7 @@ impl VerLog {
 
     fn append_optional(doc: &mut String, label: &str, literal: Option<&Literal>) {
         if let Some(lit) = literal {
-            let value = lit.to_string();
-            let value = value.trim_matches('"');
+            let value = string_value(lit);
             doc.push_str(&format!("{label}: {value}\n\n"));
         }
     }
