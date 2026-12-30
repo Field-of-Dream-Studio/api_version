@@ -1,9 +1,9 @@
-use proc_macro::{Span, TokenStream};
+use proc_macro::{Delimiter, Group, Ident, Span, TokenStream, TokenTree};
 
-use crate::fields::{AttrLiteralFields, AttrTokenFields};
+use crate::fields::{AttrFields, AttrLiteralFields, AttrTokenFields};
 use crate::helper::{
-    expect_end, generate_compile_error, into_peekable_iter, parse_bracketed_token_fields,
-    parse_string_literal_fields,
+    expect_end, expect_group_consume_return_inner, generate_compile_error, into_peekable_iter,
+    parse_bracketed_token_fields, parse_fields_with, parse_string_literal_fields,
 };
 use crate::markdown::Markdown;
 
@@ -73,7 +73,8 @@ impl Section {
     }
 }
 
-/// Expand `scope!` into a `MARKDOWN` constant that renders the nine sections.
+/// Expand `scope!` into a `MARKDOWN` constant that renders the nine sections, and one test per
+/// optional `checks` entry.
 pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
     let mut sections = parse_sections(input)?;
     // Resolve goals before rendering so proof validation is independent of display order.
@@ -90,8 +91,13 @@ pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
         }
         markdown.push_section(section.title(), entries);
     }
+    let checks = sections.take_optional("checks");
     sections.reject_rest()?;
-    Ok(markdown.into_constant())
+    let mut output = markdown.into_constant();
+    if let Some(checks) = checks {
+        output.extend(check_tests(checks, &names)?);
+    }
+    Ok(output)
 }
 
 /// Parse `name = [ ... ]` sections, rejecting duplicate names.
@@ -123,4 +129,31 @@ fn check_proof(proof: &AttrLiteralFields, goals: &[String]) -> Result<(), TokenS
         )),
         None => Ok(()),
     }
+}
+
+/// One `#[test] fn check_<goal>() { ... }` per `goal = { ... }` entry. Every entry names a goal.
+fn check_tests(checks: TokenStream, goals: &[String]) -> Result<TokenStream, TokenStream> {
+    let mut body = into_peekable_iter(checks);
+    let checks = AttrFields::try_from(parse_fields_with(&mut body, |tokens| {
+        expect_group_consume_return_inner(tokens, Delimiter::Brace, "expected a Rust check block")
+    })?)?;
+    expect_end(&mut body, "expected a comma between scope checks")?;
+    checks.reject_unknown(goals)?;
+    let mut tests = TokenStream::new();
+    for (goal, block) in checks {
+        tests.extend(
+            "#[cfg(test)] #[test] #[allow(non_snake_case)] fn"
+                .parse::<TokenStream>()
+                .expect("fixed test header"),
+        );
+        // The prefix keeps a goal named like an item beside the scope, or like `MARKDOWN`, from
+        // colliding with it.
+        let name = format!("check_{}", goal.to_string().trim_start_matches("r#"));
+        tests.extend([
+            TokenTree::Ident(Ident::new(&name, goal.span())),
+            TokenTree::Group(Group::new(Delimiter::Parenthesis, TokenStream::new())),
+            TokenTree::Group(Group::new(Delimiter::Brace, block)),
+        ]);
+    }
+    Ok(tests)
 }

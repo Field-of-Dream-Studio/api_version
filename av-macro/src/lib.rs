@@ -177,12 +177,17 @@ pub fn cite(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Declare a verification scope inside a Rust module. Expands to a public
-/// Markdown `&str` constant named `MARKDOWN`. Use one invocation per module.
+/// Markdown `&str` constant named `MARKDOWN`, and one test per `checks` entry.
+/// Use one invocation per module.
 /// The nine required sections (`scope`, `goals`, `surfaces`, `assumptions`,
 /// `proof`, `audit`, `findings`, `evidence`, `verdict`) accept named string
 /// literals, in any order. Goal names are unique and there is at least one.
 /// Each goal needs a matching proof entry, which may describe an open
 /// obligation.
+///
+/// An optional `checks = [goal = { ... }]` section turns each block into a
+/// Cargo test named `check_<goal>`, placed beside `MARKDOWN`. Every check names
+/// a declared goal.
 ///
 /// ```
 /// mod lookup_review {
@@ -246,6 +251,17 @@ pub fn cite(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
 ///     assumptions = [], proof = [bounds = "Open."], audit = [],
 ///     findings = [], evidence = [], verdict = [], notes = [],
+/// }
+/// ```
+///
+/// A check must name a declared goal.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
+///     assumptions = [], proof = [bounds = "Open."], audit = [],
+///     findings = [], evidence = [], verdict = [],
+///     checks = [bound = { assert!(true); }],
 /// }
 /// ```
 ///
