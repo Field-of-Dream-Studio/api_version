@@ -24,15 +24,19 @@ impl HeadingLevel {
     }
 }
 
-/// Build Markdown from named literals, leaving escape and raw string handling to rustc.
+/// Build numbered Markdown sections, leaving escape and raw string handling to rustc.
 #[derive(Default)]
 pub(crate) struct Markdown {
     arguments: TokenStream,
+    section_count: usize,
 }
 
 impl Markdown {
-    pub fn push_section(&mut self, title: impl Display, entries: &AttrLiteralFields) {
-        self.push_literal(Literal::string(&HeadingLevel::H2.render(title, None)));
+    pub fn push_section(&mut self, title: &str, entries: &AttrLiteralFields) {
+        self.section_count += 1;
+        let heading =
+            HeadingLevel::H2.render(format_args!("{}. {title}", self.section_count), None);
+        self.push_literal(Literal::string(&heading));
         for (label, value) in entries.iter() {
             self.push_literal(Literal::string(&format!("- **{label}** ")));
             self.push_literal(value.clone());

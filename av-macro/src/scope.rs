@@ -80,7 +80,7 @@ pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
     let goals = Section::Goals.take_entries(&mut sections)?;
     let names = goal_names(&goals)?;
     let mut markdown = Markdown::default();
-    for (index, &section) in Section::ORDER.iter().enumerate() {
+    for &section in Section::ORDER {
         let entries = match section {
             Section::Goals => &goals,
             _ => &section.take_entries(&mut sections)?,
@@ -88,7 +88,7 @@ pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
         if matches!(section, Section::Proof) {
             check_proof(entries, &names)?;
         }
-        markdown.push_section(format_args!("{}. {}", index + 1, section.title()), entries);
+        markdown.push_section(section.title(), entries);
     }
     sections.reject_rest()?;
     Ok(markdown.into_constant())
