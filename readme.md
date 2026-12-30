@@ -140,7 +140,7 @@ Rendered (top to bottom) as:
 7. `# Safety` — three numbered conditions
 8. `# Panics` — two numbered conditions
 
-See `examples/complete.rs` for the runnable version.
+See `av/examples/complete.rs` for the runnable version.
 
 Convention: place `///` doc lines **directly above the `fn`** (below the
 macro attribute stack). With many attributes, this keeps description and
@@ -176,7 +176,7 @@ Two breaking changes:
 #[ver(stable, since = "1.1.0", note = "Stabilised")]
 #[verlog(unstable, since = "0.1.0", note = "Prototype")]
 #[author(name = "Akari")]
-``` 
+```
 
 ## License
 

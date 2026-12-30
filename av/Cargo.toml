@@ -1,0 +1,19 @@
+[package]
+name = "av"
+version = "0.2.1"
+edition = "2024"
+rust-version = "1.88"
+authors = ["Redstone <redstone@fds.moe>"]
+license = "MIT"
+repository = "https://github.com/Field-of-Dream-Studio/api_version"
+homepage = "https://fds.rs/"
+description = "A Rust procedural macro for tracking API version history and deprecation warnings. "
+categories = ["development-tools", "rust-patterns"]
+keywords = ["api", "versioning", "deprecation", "documentation", "macro"]
+readme = "readme.md"
+
+[features]
+deprecated_for_unstable = ["av-macro/deprecated_for_unstable"]
+
+[dependencies]
+av-macro = { path = "../av-macro", version = "=0.2.1" }

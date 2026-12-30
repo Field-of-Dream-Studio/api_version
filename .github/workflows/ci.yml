@@ -28,11 +28,17 @@ jobs:
       - name: Install Rust 1.88.0
         run: rustup toolchain install 1.88.0 --profile minimal
 
-      - name: Run library tests
-        run: rustup run 1.88.0 cargo test --lib --all-features
+      - name: Check the av README for crates.io
+        run: |
+          diff -u readme.md av/readme.md
+          rustup run 1.88.0 cargo metadata --no-deps --format-version 1 |
+            jq -e 'any(.packages[]; .name == "av" and .readme == "readme.md")'
+
+      - name: Run unit and integration tests
+        run: rustup run 1.88.0 cargo test --workspace --tests --all-features
 
       - name: Run documentation tests
-        run: rustup run 1.88.0 cargo test --doc --all-features
+        run: rustup run 1.88.0 cargo test --workspace --doc --all-features
 
       - name: Compile examples
-        run: rustup run 1.88.0 cargo check --examples --all-features
+        run: rustup run 1.88.0 cargo check --workspace --examples --all-features
