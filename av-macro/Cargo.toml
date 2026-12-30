@@ -20,5 +20,5 @@ deprecated_for_unstable = []
 [dependencies]
 
 [dev-dependencies]
-# Documentation tests name the macros by their public path, `av::`.
-av = { path = "../av", version = "=0.2.1" }
+# Keep the doctest facade local: av depends on this crate and is published second.
+av = { path = "../av" }
