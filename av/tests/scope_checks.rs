@@ -1,5 +1,7 @@
 //! `scope!` checks become tests named `check_<goal>` beside `MARKDOWN`.
 
+#![deny(non_snake_case)]
+
 pub fn first_match(haystack: &[u8], needle: u8) -> Option<usize> {
     haystack.iter().position(|&byte| byte == needle)
 }
