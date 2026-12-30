@@ -1,40 +1,97 @@
-use proc_macro::{Delimiter, Group, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
+use proc_macro::{Span, TokenStream};
 
 use crate::fields::{AttrLiteralFields, AttrTokenFields};
 use crate::helper::{
     expect_end, generate_compile_error, into_peekable_iter, parse_bracketed_token_fields,
     parse_string_literal_fields,
 };
+use crate::markdown::Markdown;
 
-/// The nine required sections, in rendering order, with their Markdown headings.
-const SECTIONS: [(&str, &str); 9] = [
-    ("scope", "1. Scope"),
-    ("goals", "2. Security Goals"),
-    ("surfaces", "3. Attack Surface Model"),
-    ("assumptions", "4. Assumptions"),
-    ("proof", "5. Proof"),
-    ("audit", "6. Audit-Side Checks"),
-    ("findings", "7. Unsafe Findings"),
-    ("evidence", "8. Required Evidence"),
-    ("verdict", "9. Final Verdict"),
-];
+#[derive(Clone, Copy)]
+enum Section {
+    Scope,
+    Goals,
+    Surfaces,
+    Assumptions,
+    Proof,
+    Audit,
+    Findings,
+    Evidence,
+    Verdict,
+}
+
+impl Section {
+    const ORDER: &'static [Self] = &[
+        Self::Scope,
+        Self::Goals,
+        Self::Surfaces,
+        Self::Assumptions,
+        Self::Proof,
+        Self::Audit,
+        Self::Findings,
+        Self::Evidence,
+        Self::Verdict,
+    ];
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::Scope => "Scope",
+            Self::Goals => "Security Goals",
+            Self::Surfaces => "Attack Surface Model",
+            Self::Assumptions => "Assumptions",
+            Self::Proof => "Proof",
+            Self::Audit => "Audit-Side Checks",
+            Self::Findings => "Unsafe Findings",
+            Self::Evidence => "Required Evidence",
+            Self::Verdict => "Final Verdict",
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Scope => "scope",
+            Self::Goals => "goals",
+            Self::Surfaces => "surfaces",
+            Self::Assumptions => "assumptions",
+            Self::Proof => "proof",
+            Self::Audit => "audit",
+            Self::Findings => "findings",
+            Self::Evidence => "evidence",
+            Self::Verdict => "verdict",
+        }
+    }
+
+    /// Remove a required section and parse its `entry = "text"` pairs.
+    fn take_entries(
+        self,
+        sections: &mut AttrTokenFields,
+    ) -> Result<AttrLiteralFields, TokenStream> {
+        let mut body = into_peekable_iter(sections.take_required(self.key())?);
+        let entries = AttrLiteralFields::try_from(parse_string_literal_fields(&mut body)?)?;
+        expect_end(&mut body, "expected a comma between scope entries")?;
+        Ok(entries)
+    }
+}
 
 /// Expand `scope!` into a `MARKDOWN` constant that renders the nine sections.
 pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
     let mut sections = parse_sections(input)?;
-    let mut markdown = TokenStream::new();
-    let mut goals = Vec::new();
-    for (key, heading) in SECTIONS {
-        let entries = take_entries(&mut sections, key)?;
-        match key {
-            "goals" => goals = goal_names(&entries)?,
-            "proof" => check_proof(&entries, &goals)?,
-            _ => {}
+    // Resolve goals before rendering so proof validation is independent of display order.
+    let goals = Section::Goals.take_entries(&mut sections)?;
+    let names = goal_names(&goals)?;
+    let mut markdown = Markdown::default();
+    for (index, &section) in Section::ORDER.iter().enumerate() {
+        let entries = match section {
+            Section::Goals => &goals,
+            _ => &section.take_entries(&mut sections)?,
+        };
+        if matches!(section, Section::Proof) {
+            check_proof(entries, &names)?;
         }
-        render_section(&mut markdown, heading, entries);
+        markdown.push_section(format_args!("{}. {}", index + 1, section.title()), entries);
     }
     sections.reject_rest()?;
-    Ok(markdown_constant(markdown))
+    Ok(markdown.into_constant())
 }
 
 /// Parse `name = [ ... ]` sections, rejecting duplicate names.
@@ -43,17 +100,6 @@ fn parse_sections(input: TokenStream) -> Result<AttrTokenFields, TokenStream> {
     let sections = AttrTokenFields::try_from(parse_bracketed_token_fields(&mut input)?)?;
     expect_end(&mut input, "expected a comma between scope sections")?;
     Ok(sections)
-}
-
-/// Remove a required section and parse its `entry = "text"` pairs.
-fn take_entries(
-    sections: &mut AttrTokenFields,
-    key: &str,
-) -> Result<AttrLiteralFields, TokenStream> {
-    let mut body = into_peekable_iter(sections.take_required(key)?);
-    let entries = AttrLiteralFields::try_from(parse_string_literal_fields(&mut body)?)?;
-    expect_end(&mut body, "expected a comma between scope entries")?;
-    Ok(entries)
 }
 
 /// The goal names, which must not be empty.
@@ -77,35 +123,4 @@ fn check_proof(proof: &AttrLiteralFields, goals: &[String]) -> Result<(), TokenS
         )),
         None => Ok(()),
     }
-}
-
-/// Append one section as `concat!` arguments: a heading and one bullet per entry.
-fn render_section(markdown: &mut TokenStream, heading: &str, entries: AttrLiteralFields) {
-    push_literal(markdown, Literal::string(&format!("## {heading}\n\n")));
-    for (label, value) in entries {
-        push_literal(markdown, Literal::string(&format!("- **{label}** ")));
-        // Pass the original literal to concat! so rustc decodes escapes and raw strings.
-        push_literal(markdown, value);
-        push_literal(markdown, Literal::string("\n"));
-    }
-    push_literal(markdown, Literal::string("\n"));
-}
-
-/// `pub const MARKDOWN: &str = concat!(...);`
-fn markdown_constant(markdown: TokenStream) -> TokenStream {
-    let mut output: TokenStream = "pub const MARKDOWN: &::core::primitive::str = ::core::concat!"
-        .parse()
-        .expect("fixed scope declaration");
-    output.extend([
-        TokenTree::Group(Group::new(Delimiter::Parenthesis, markdown)),
-        TokenTree::Punct(Punct::new(';', Spacing::Alone)),
-    ]);
-    output
-}
-
-fn push_literal(arguments: &mut TokenStream, literal: Literal) {
-    arguments.extend([
-        TokenTree::Literal(literal),
-        TokenTree::Punct(Punct::new(',', Spacing::Alone)),
-    ]);
 }

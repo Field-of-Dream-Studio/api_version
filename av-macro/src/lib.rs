@@ -13,6 +13,7 @@ pub(crate) mod safety;
 pub(crate) mod panics;
 pub(crate) mod author;
 pub(crate) mod cite;
+pub(crate) mod markdown;
 pub(crate) mod scope;
 
 /// Record the current version of an API item.

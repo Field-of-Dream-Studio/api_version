@@ -1,17 +1,11 @@
 use proc_macro::TokenStream;
 
 use crate::helper::generate_doc_attribute;
+pub use crate::markdown::HeadingLevel;
 
 pub enum ListStyle {
     Numbered,
     Bulleted,
-}
-
-#[allow(dead_code)]
-pub enum HeadingLevel {
-    H1,
-    H2,
-    H3,
 }
 
 /// A rustdoc section rendered as a titled list, e.g.
@@ -35,18 +29,7 @@ pub struct DocSection<'a> {
 
 impl DocSection<'_> {
     pub fn render(&self) -> TokenStream {
-        let marker = match self.heading_level {
-            HeadingLevel::H1 => "#",
-            HeadingLevel::H2 => "##",
-            HeadingLevel::H3 => "###",
-        };
-        let mut doc = format!("{marker} {}\n", self.title);
-        if let Some(preamble) = self.preamble {
-            doc.push_str(preamble);
-            doc.push_str("\n\n");
-        } else {
-            doc.push('\n');
-        }
+        let mut doc = self.heading_level.render(self.title, self.preamble);
         for (index, item) in self.items.iter().enumerate() {
             match self.style {
                 ListStyle::Numbered => doc.push_str(&format!("{}. {}\n", index + 1, item)),
