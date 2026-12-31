@@ -13,6 +13,8 @@ pub(crate) mod safety;
 pub(crate) mod panics;
 pub(crate) mod author;
 pub(crate) mod cite;
+pub(crate) mod markdown;
+pub(crate) mod scope;
 
 /// Record the current version of an API item.
 ///
@@ -172,4 +174,11 @@ pub fn cite(attr: TokenStream, item: TokenStream) -> TokenStream {
         Ok(docs) => insert_docs_before_body(item, docs),
         Err(err) => err,
     }
+}
+
+/// Implementation of `av::scope!`. The facade supplies the claim constructor.
+#[doc(hidden)]
+#[proc_macro]
+pub fn scope(input: TokenStream) -> TokenStream {
+    scope::expand(input).unwrap_or_else(|diagnostic| diagnostic)
 }
