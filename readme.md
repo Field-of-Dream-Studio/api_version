@@ -148,6 +148,44 @@ signature adjacent instead of separating them by a wall of attributes.
 The rendered output is identical whether `///` is written above or below
 the attributes.
 
+## Verification scopes
+
+> **Unreleased.** `scope!` is planned for av 0.3.0 and is not in a published
+> release yet.
+
+`scope!` declares a verification scope as Rust items. Inside an ordinary
+Rust module, declare the nine sections as `name = [entry = "text", ...]` in
+any order: `scope`, `goals`, `surfaces`, `assumptions`, `proof`, `audit`,
+`findings`, `evidence` and `verdict`. Goal names are unique. Each needs a
+matching entry in `proof`, where you can record an open obligation. Use
+`findings = []` when there are no findings to record.
+
+The macro emits two public constants. `CLAIMS` is a static slice of `Claim`
+values. Each section holds `ClaimSection::Children`; each entry holds
+`ClaimSection::Text`. Match goals and proofs by `ClaimLabel`, independently
+of their display titles or positions. `MARKDOWN` renders the same data as
+numbered sections. An optional `checks = [goal = { ... }]` section turns
+each block into a Cargo test named `check_<goal>`. Use one invocation per module.
+
+```rust
+mod lookup_review {
+    av::scope! {
+        scope = [target = "Attribute lookup"],
+        goals = [bounds = "Every returned index is within the attribute list."],
+        surfaces = [input = "Ordered outer attributes from rustc"],
+        assumptions = [iteration = "The collection stays fixed during lookup."],
+        proof = [bounds = "Induction on the visited prefix, assuming iteration."],
+        audit = [errors = "Inspect removal after duplicate detection."],
+        findings = [],
+        evidence = [model = "attribute_lookup.smt2"],
+        verdict = [status = "Requires additional evidence for generated code."],
+    }
+}
+assert_eq!(lookup_review::CLAIMS[1].label, av::ClaimLabel("goals"));
+```
+
+See `av/examples/scope.rs` for a runnable version with a check.
+
 ## Features
 
 - **`deprecated_for_unstable`** (off by default) — when enabled,
