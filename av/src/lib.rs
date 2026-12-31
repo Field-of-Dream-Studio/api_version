@@ -38,6 +38,10 @@ pub use av_macro::scope as __av_scope;
 /// literals, in any order. Goal labels are unique and there is at least one.
 /// Each goal needs a matching proof entry, which may describe an open obligation.
 ///
+/// An optional `checks = [goal = { ... }]` section turns each block into a
+/// Cargo test named `check_<goal>`, beside `CLAIMS` and `MARKDOWN`. Every
+/// check must name a goal. Checks are not part of either constant.
+///
 /// ```
 /// mod lookup_review {
 ///     av::scope! {
@@ -101,6 +105,17 @@ pub use av_macro::scope as __av_scope;
 ///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
 ///     assumptions = [], proof = [bounds = "Open."], audit = [],
 ///     findings = [], evidence = [], verdict = [], notes = [],
+/// }
+/// ```
+///
+/// A check must name a declared goal.
+///
+/// ```compile_fail
+/// av::scope! {
+///     scope = [], goals = [bounds = "In bounds."], surfaces = [],
+///     assumptions = [], proof = [bounds = "Open."], audit = [],
+///     findings = [], evidence = [], verdict = [],
+///     checks = [bound = { assert!(true); }],
 /// }
 /// ```
 ///

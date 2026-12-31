@@ -3,7 +3,7 @@ use proc_macro::{Delimiter, Group, Ident, Literal, Span, TokenStream, TokenTree}
 use crate::fields::{AttrFields, AttrTokenFields};
 use crate::helper::{
     expect_end, expect_group_consume_return_inner, generate_compile_error, into_peekable_iter,
-    parse_bracketed_token_fields, parse_string_literal_fields,
+    parse_bracketed_token_fields, parse_fields_with, parse_string_literal_fields,
 };
 use crate::markdown::{HeadingLevel, Markdown};
 
@@ -100,6 +100,7 @@ impl Section {
 pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
     let (mut output, mut sections) = parse_sections(input)?;
     let claims = take_claims(&mut sections)?;
+    let checks = sections.take_optional("checks");
     sections.reject_rest()?;
     let entries = |section| {
         claims
@@ -108,12 +109,15 @@ pub(super) fn expand(input: TokenStream) -> Result<TokenStream, TokenStream> {
             .expect("required section in Section::ORDER")
     };
     let goals = entries(Section::Goals);
-    check_proof(entries(Section::Proof), goals)?;
+    let names = check_proof(entries(Section::Proof), goals)?;
     output.extend([TokenTree::Group(Group::new(
         Delimiter::Brace,
         claim_tokens(&claims),
     ))]);
     output.extend(render_markdown(&claims));
+    if let Some(checks) = checks {
+        output.extend(check_tests(checks, &names)?);
+    }
     Ok(output)
 }
 
@@ -138,8 +142,8 @@ fn take_claims(sections: &mut AttrTokenFields) -> Result<Vec<(Section, Entries)>
     Ok(claims)
 }
 
-/// Every proof entry names a goal, and every goal has a proof entry.
-fn check_proof(proof: &Entries, goals: &Entries) -> Result<(), TokenStream> {
+/// Return the goal keys once every goal has a proof and every proof names a goal.
+fn check_proof(proof: &Entries, goals: &Entries) -> Result<Vec<String>, TokenStream> {
     if goals.is_empty() {
         return Err(generate_compile_error(
             Span::call_site(),
@@ -156,7 +160,7 @@ fn check_proof(proof: &Entries, goals: &Entries) -> Result<(), TokenStream> {
             ));
         }
     }
-    Ok(())
+    Ok(names)
 }
 
 /// Pass both the stable key and the display title to the facade's claim constructor.
@@ -190,4 +194,35 @@ fn render_markdown(claims: &[(Section, Entries)]) -> TokenStream {
         markdown.newline();
     }
     markdown.into_constant()
+}
+
+/// Generate a sibling test for each check, using the same label keys as goals and proofs.
+fn check_tests(checks: TokenStream, goals: &[String]) -> Result<TokenStream, TokenStream> {
+    let mut body = into_peekable_iter(checks);
+    let fields = parse_fields_with(&mut body, |tokens| {
+        expect_group_consume_return_inner(tokens, Delimiter::Brace, "expected a Rust check block")
+    })?;
+    expect_end(&mut body, "expected a comma between scope checks")?;
+    let checks = AttrFields::try_from(
+        fields
+            .into_iter()
+            .map(|(name, block)| (ClaimLabel(name).key(), block))
+            .collect::<Vec<_>>(),
+    )?;
+    checks.reject_unknown(goals)?;
+    let mut tests = TokenStream::new();
+    for (goal, block) in checks {
+        tests.extend(
+            "#[cfg(test)] #[test] #[allow(non_snake_case)] fn"
+                .parse::<TokenStream>()
+                .expect("fixed test header"),
+        );
+        // The prefix keeps tests distinct from sibling items such as CLAIMS and MARKDOWN.
+        tests.extend([
+            TokenTree::Ident(Ident::new(&format!("check_{goal}"), goal.span())),
+            TokenTree::Group(Group::new(Delimiter::Parenthesis, TokenStream::new())),
+            TokenTree::Group(Group::new(Delimiter::Brace, block)),
+        ]);
+    }
+    Ok(tests)
 }
