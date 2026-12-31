@@ -160,9 +160,12 @@ any order: `scope`, `goals`, `surfaces`, `assumptions`, `proof`, `audit`,
 matching entry in `proof`, where you can record an open obligation. Use
 `findings = []` when there are no findings to record.
 
-The macro expands to a public `MARKDOWN` constant that renders the nine
-sections. An optional `checks = [goal = { ... }]` section turns each block
-into a Cargo test named `check_<goal>`. Use one invocation per module.
+The macro emits two public constants. `CLAIMS` is a static slice of `Claim`
+values. Each section holds `ClaimSection::Children`; each entry holds
+`ClaimSection::Text`. Match goals and proofs by `ClaimLabel`, independently
+of their display titles or positions. `MARKDOWN` renders the same data as
+numbered sections. An optional `checks = [goal = { ... }]` section turns
+each block into a Cargo test named `check_<goal>`. Use one invocation per module.
 
 ```rust
 mod lookup_review {
@@ -178,6 +181,7 @@ mod lookup_review {
         verdict = [status = "Requires additional evidence for generated code."],
     }
 }
+assert_eq!(lookup_review::CLAIMS[1].label, av::ClaimLabel("goals"));
 ```
 
 See `av/examples/scope.rs` for a runnable version with a check.

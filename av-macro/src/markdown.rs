@@ -1,8 +1,6 @@
 use core::fmt::Display;
 use proc_macro::{Delimiter, Group, Literal, Punct, Spacing, TokenStream, TokenTree};
 
-use crate::fields::AttrLiteralFields;
-
 pub enum HeadingLevel {
     H1,
     H2,
@@ -24,24 +22,25 @@ impl HeadingLevel {
     }
 }
 
-/// Build numbered Markdown sections, leaving escape and raw string handling to rustc.
+/// Build Markdown from literal fragments, leaving escape and raw string handling to rustc.
 #[derive(Default)]
 pub(crate) struct Markdown {
     arguments: TokenStream,
-    section_count: usize,
 }
 
 impl Markdown {
-    pub fn push_section(&mut self, title: &str, entries: &AttrLiteralFields) {
-        self.section_count += 1;
-        let heading =
-            HeadingLevel::H2.render(format_args!("{}. {title}", self.section_count), None);
+    pub fn numbered_heading(&mut self, level: HeadingLevel, number: usize, title: &str) {
+        let heading = level.render(format_args!("{number}. {title}"), None);
         self.push_literal(Literal::string(&heading));
-        for (label, value) in entries.iter() {
-            self.push_literal(Literal::string(&format!("- **{label}** ")));
-            self.push_literal(value.clone());
-            self.push_literal(Literal::string("\n"));
-        }
+    }
+
+    pub fn bullet(&mut self, title: &str, value: Literal) {
+        self.push_literal(Literal::string(&format!("- **{title}** ")));
+        self.push_literal(value);
+        self.newline();
+    }
+
+    pub fn newline(&mut self) {
         self.push_literal(Literal::string("\n"));
     }
 

@@ -3,7 +3,7 @@ pub fn first_match(bytes: &[u8], needle: u8) -> Option<usize> {
     bytes.iter().position(|byte| *byte == needle)
 }
 
-// One `scope!` per module. It expands to `MARKDOWN` and one test per `checks` entry.
+// One `scope!` per module. It emits `CLAIMS`, `MARKDOWN` and one test per check.
 mod first_match_review {
     av::scope! {
         scope = [
